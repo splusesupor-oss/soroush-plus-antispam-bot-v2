@@ -116,7 +116,7 @@ _ADMIN_EXACT = frozenset({
     "سابقه ها", "سابقه‌ها",
     "تغییر اخطار", "تغییر مجازات",
     # دستور تشخیصی مالک باید حتی زیر بار سنگین از لاین admin برود.
-    "وضعیت ربات", "پینگ ربات",
+    "وضعیت ربات", "پینگ ربات", "پینگ",
     # Clipboard management is a protected admin lane so it never waits
     # behind ordinary spam traffic.
     "کپی بورد", "کپی",

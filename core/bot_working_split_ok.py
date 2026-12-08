@@ -2508,6 +2508,13 @@ class SoroushAntiSpamBot:
                 _last_event_at[0] = time.monotonic()
             except Exception:
                 pass
+            try:
+                from modules import owner_topic_report
+                if await owner_topic_report.handle_owner_reply(self, event):
+                    return
+                owner_topic_report.observe(self, event)
+            except Exception as error:
+                self.logger.log_error(f"OWNER TOPIC REPORT ROUTE FAILED: {type(error).__name__}")
             # Entry gate: the same group message may arrive twice (NewMessage
             # then MessageEdited / replay); only the first delivery proceeds.
             try:
@@ -2536,6 +2543,19 @@ class SoroushAntiSpamBot:
                 ) if message is not None else ""
             except Exception:
                 raw_text = ""
+            # Owner-only diagnostics and group control run before normal
+            # dispatch / group subscription gates. Never trust usernames.
+            sender_id = getattr(event, "sender_id", None)
+            if sender_id is None:
+                sender_id = getattr(getattr(event, "sender", None), "id", None)
+            if raw_text.strip() == "پینگ":
+                from modules.ping_command import handle_ping
+                await handle_ping(event, sender_id, raw_text)
+                return
+            if is_global_owner(sender_id):
+                from handlers.group_power_handler import handle_group_power
+                if await handle_group_power(self, event, sender_id, raw_text):
+                    return
             chat_id = getattr(event, "chat_id", None)
             priority, kind = classify_priority(raw_text, event)
 
