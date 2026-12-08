@@ -4,7 +4,7 @@
 سیستم دیگری ندارد. تنها فایل ذخیره‌سازی آن ``config/group_expiry.json``
 است و هیچ ماژول دیگری در آن نمی‌نویسد.
 
-چهار دستور پشتیبانی‌شده و مدت دقیق آن‌ها:
+مدت دلخواه از ۱ تا ۴۰ روز و چهار دستور قدیمی پشتیبانی می‌شوند:
     «۵ روز»   =  ۵ روز
     «یک هفته» =  ۷ روز
     «دو هفته» = ۱۴ روز
@@ -78,18 +78,26 @@ def normalize_command(text):
     return " ".join(value.split())
 
 
-def match_command(text):
-    """اگر متن *دقیقاً* یکی از سه دستور باشد همان را برمی‌گرداند، وگرنه None.
-
-    تطبیق کامل است: «یک هفته دیگر» یا «ثبت یک ماه» تطبیق نمی‌کنند، پس این
-    مسیر هرگز با دستورهای دیگر تداخل نمی‌کند.
-    """
-    normalized = normalize_command(text)
-    return normalized if normalized in DURATIONS else None
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 def duration_days(command):
-    return DURATIONS.get(normalize_command(command))
+    normalized = normalize_command(command)
+    legacy = DURATIONS.get(normalized)
+    if legacy is not None:
+        return legacy
+    parts = normalized.translate(_DIGITS).split(' ')
+    if (len(parts) != 2 or parts[1] != 'روز' or not 1 <= len(parts[0]) <= 2
+            or any(ch not in '0123456789' for ch in parts[0])):
+        return None
+    days = int(parts[0])
+    return days if 1 <= days <= 40 else None
+
+
+def match_command(text):
+    """Only a whole, valid duration command matches; no prefix matching."""
+    normalized = normalize_command(text)
+    return normalized if duration_days(normalized) is not None else None
 
 
 # ---------------------------------------------------------------------------

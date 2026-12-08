@@ -175,6 +175,10 @@ def classify_priority(text, event=None):
         return PRIORITY_NORMAL, LANE_NORMAL
     if raw in _ADMIN_EXACT:
         return PRIORITY_ADMIN, LANE_ADMIN
+    # All valid expiry durations follow the admin lane, including on inactive groups.
+    from modules.group_expiry import match_command as _expiry_command
+    if _expiry_command(raw) is not None:
+        return PRIORITY_ADMIN, LANE_ADMIN
     if raw.startswith(_ADMIN_PREFIXES):
         return PRIORITY_ADMIN, LANE_ADMIN
     if raw in _COMMAND_EXACT:
